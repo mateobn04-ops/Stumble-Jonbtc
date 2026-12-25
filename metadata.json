@@ -1,0 +1,8 @@
+{
+  "name": "Stumble Jonbtc (Beta Cerrada)",
+  "description": "Juego 3D de carreras de obstáculos y supervivencia al estilo Stumble Guys con skins, emotes especiales, mapas, tienda, ranked, torneos y eventos de JonBTC. (Beta Cerrada)",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

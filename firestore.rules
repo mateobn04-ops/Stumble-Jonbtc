@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Startup connection validation
+    match /test/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Game rooms & matchmaking (rooms, matches, lobbies) and all subcollections
+    match /rooms/{roomId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /matches/{matchId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /lobbies/{lobbyId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Player profiles & user records and all subcollections
+    match /players/{userId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    match /users/{userId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Global unique username reservations (no character limit)
+    match /usernames/{nameHash} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Friendships & social connections
+    match /friendships/{pairId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Game invites
+    match /gameInvites/{inviteId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Custom .glb skins & skin chunks
+    match /customSkins/{skinId} {
+      allow read, write: if isSignedIn();
+
+      match /{subcollection=**} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
