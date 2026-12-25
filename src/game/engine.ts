@@ -371,7 +371,7 @@ export class StumbleEngine {
   private rimLight: THREE.DirectionalLight;
 
   // Active mode
-  private mode: 'lobby' | 'customize' | 'match' = 'lobby';
+  private mode: 'lobby' | 'customize' | 'profile' | 'match' = 'lobby';
   private profile: PlayerProfile;
 
   // Lobby / Customize hero
@@ -1053,64 +1053,22 @@ export class StumbleEngine {
     c.height = 720;
     const ctx = c.getContext('2d')!;
 
-    // Deep indigo to vibrant royal-blue spotlight gradient matching image_b970d076.png
-    const rad = ctx.createRadialGradient(640, 340, 40, 640, 340, 760);
-    rad.addColorStop(0, '#3b82f6');
-    rad.addColorStop(0.28, '#2563eb');
-    rad.addColorStop(0.62, '#1e3a8a');
-    rad.addColorStop(1, '#0c154a');
-    ctx.fillStyle = rad;
+    // Clean bright sky-blue studio backdrop matching Personalizar & Perfil reference screenshots
+    const vert = ctx.createLinearGradient(0, 0, 0, 720);
+    vert.addColorStop(0, '#3b73d8');
+    vert.addColorStop(0.28, '#5eb7f5');
+    vert.addColorStop(0.66, '#7ce0ff');
+    vert.addColorStop(1, '#32a8f0');
+    ctx.fillStyle = vert;
     ctx.fillRect(0, 0, 1280, 720);
 
-    // Subtle concentric comic wave rings + starburst behind the pedestal center
-    ctx.save();
-    ctx.translate(640, 340);
-    for (let r = 130; r <= 680; r += 130) {
-      ctx.strokeStyle = 'rgba(147, 197, 253, 0.08)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Crisp comic starburst outline radiating behind hero
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.34)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    const spikes = 16;
-    for (let i = 0; i <= spikes * 2; i++) {
-      const ang = (i * Math.PI) / spikes;
-      const radLen = i % 2 === 0 ? 275 : 145;
-      const px = Math.cos(ang) * radLen;
-      const py = Math.sin(ang) * radLen;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.14)';
-    ctx.fill();
-    ctx.stroke();
-
-    // Diagonal speed/halftone beam streaks matching image_b970d076.png
-    const angles = [-0.52, -0.35, -2.62, 2.78, 0.38];
-    for (const ang of angles) {
-      ctx.save();
-      ctx.rotate(ang);
-      const beam = ctx.createLinearGradient(90, 0, 700, 0);
-      beam.addColorStop(0, 'rgba(191, 219, 254, 0.18)');
-      beam.addColorStop(0.55, 'rgba(147, 197, 253, 0.11)');
-      beam.addColorStop(1, 'rgba(147, 197, 253, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(90, -8);
-      ctx.lineTo(720, -48);
-      ctx.lineTo(720, 48);
-      ctx.lineTo(90, 8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
+    // Soft bright floor spotlight behind character
+    const rad = ctx.createRadialGradient(640, 445, 30, 640, 445, 420);
+    rad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+    rad.addColorStop(0.45, 'rgba(186, 240, 255, 0.22)');
+    rad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, 1280, 720);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -1124,52 +1082,18 @@ export class StumbleEngine {
     }
     this.disposeLobbyResources();
 
-    // Wide radiant purple floor disc matching image_b970d076.png
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext('2d')!;
-    const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
-    g.addColorStop(0, '#581c87');
-    g.addColorStop(0.45, '#7e22ce');
-    g.addColorStop(0.82, '#9333ea');
-    g.addColorStop(1, '#c084fc');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 512);
-    const floorTex = new THREE.CanvasTexture(c);
-    floorTex.colorSpace = THREE.SRGBColorSpace;
-
+    // Clean translucent studio floor shadow plane matching reference screenshots
     const floorMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(14, 64),
-      new THREE.MeshStandardMaterial({
-        map: floorTex,
-        roughness: 0.42,
-        metalness: 0.15,
-        emissive: 0x6b21a8,
-        emissiveIntensity: 0.28,
-      })
+      new THREE.CircleGeometry(14, 48),
+      new THREE.ShadowMaterial({ opacity: 0.22 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, -0.02, 0);
+    floorMesh.position.set(0, -0.01, 0);
     floorMesh.receiveShadow = true;
     this.stageGroup.add(floorMesh);
 
-    // 3 dark indigo concentric recessed ring grooves around center pedestal
-    const grooveMat = new THREE.MeshBasicMaterial({ color: 0x3b0764 });
-    const glowRimMat = new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.65 });
-    for (const r of [1.25, 2.35, 3.65]) {
-      const groove = new THREE.Mesh(new THREE.RingGeometry(r - 0.055, r + 0.055, 64), grooveMat);
-      groove.rotation.x = -Math.PI / 2;
-      groove.position.set(0, -0.01, 0);
-      this.stageGroup.add(groove);
-    }
-    const outerRim = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.75, 72), glowRimMat);
-    outerRim.rotation.x = -Math.PI / 2;
-    outerRim.position.set(0, -0.008, 0);
-    this.stageGroup.add(outerRim);
-
     if (this.heroRig) {
-      this.heroRig.root.position.set(0, 0, 0);
+      this.heroRig.root.position.set(this.mode === 'profile' ? -1.35 : -0.35, 0, 0);
       this.stageGroup.add(this.heroRig.root);
     }
   }
@@ -1392,12 +1316,18 @@ export class StumbleEngine {
           this.textures.chickenBadge,
           this.textures.contactShadow
         );
-    this.heroRig.root.position.set(0, 0, this.mode === 'lobby' ? 0.1 : 0);
-    this.heroRig.root.scale.setScalar(this.mode === 'lobby' ? 0.8 : this.mode === 'customize' ? 1.04 : 1.0);
+    this.heroRig.root.position.set(
+      this.mode === 'profile' ? -1.35 : this.mode === 'customize' ? -0.35 : 0,
+      0,
+      this.mode === 'lobby' ? 0.1 : 0
+    );
+    this.heroRig.root.scale.setScalar(
+      this.mode === 'lobby' ? 0.8 : this.mode === 'customize' || this.mode === 'profile' ? 1.08 : 1.0
+    );
     this.stageGroup.add(this.heroRig.root);
   }
 
-  public setMode(newMode: 'lobby' | 'customize' | 'match') {
+  public setMode(newMode: 'lobby' | 'customize' | 'profile' | 'match') {
     this.mode = newMode;
     this.heldKeys.clear();
     this.paused = false;
@@ -1430,33 +1360,35 @@ export class StumbleEngine {
       this.camera.updateProjectionMatrix();
       this.camera.position.set(0, 1.22, 5.25);
       this.camera.lookAt(0, 1.02, 0);
-    } else if (newMode === 'customize') {
+    } else if (newMode === 'customize' || newMode === 'profile') {
       if (this.lobbyNameplate) {
         this.lobbyNameplate.visible = false;
-      }
-      if (this.heroRig) {
-        this.heroRig.root.position.set(0, 0, 0);
-        this.heroRig.root.scale.setScalar(1.04);
       }
       this.matchGroup.visible = false;
       this.stageGroup.visible = true;
       this.buildCustomizePedestal();
-      this.heroYaw = 0.06;
+      if (this.heroRig) {
+        this.heroRig.root.position.set(newMode === 'profile' ? -1.35 : -0.35, 0, 0);
+        this.heroRig.root.scale.setScalar(newMode === 'profile' ? 1.12 : 1.06);
+      }
+      this.heroYaw = newMode === 'profile' ? 0.32 : 0.22;
       if (this.scene.background instanceof THREE.Texture) {
         this.scene.background.dispose();
       }
       this.scene.background = this.createCustomizeBackdropTexture();
       this.scene.fog = null;
-      this.hemiLight.color.setHex(0xe0e7ff);
-      this.hemiLight.groundColor.setHex(0x6b21a8);
-      this.hemiLight.intensity = 1.3;
+      this.hemiLight.color.setHex(0xffffff);
+      this.hemiLight.groundColor.setHex(0x38bdf8);
+      this.hemiLight.intensity = 1.38;
       this.keyLight.color.setHex(0xffffff);
-      this.keyLight.intensity = 1.55;
+      this.keyLight.intensity = 1.6;
       this.keyLight.position.set(3.5, 9, 10);
-      this.camera.fov = 40;
+      this.rimLight.color.setHex(0xbae6fd);
+      this.rimLight.intensity = 0.7;
+      this.camera.fov = 38;
       this.camera.updateProjectionMatrix();
-      this.camera.position.set(0, 1.58, 5.05);
-      this.camera.lookAt(0, 0.85, 0);
+      this.camera.position.set(0, 1.38, 5.2);
+      this.camera.lookAt(0, 0.96, 0);
     } else {
       if (this.lobbyNameplate) {
         this.lobbyNameplate.visible = false;
@@ -1672,9 +1604,9 @@ export class StumbleEngine {
         qualified: false,
         finishTime: 0,
         aiTargetX: (Math.random() - 0.5) * 9,
-        aiDecisionTimer: 0.3 + Math.random() * 0.8,
-        aiSkill: context.type === 'ranked' ? 0.72 + Math.random() * 0.28 : 0.52 + Math.random() * 0.42,
-        aiAbilityTimer: 3 + Math.random() * 6,
+        aiDecisionTimer: 0.12 + Math.random() * 0.2,
+        aiSkill: context.type === 'ranked' ? 0.95 + Math.random() * 0.05 : 0.90 + Math.random() * 0.10,
+        aiAbilityTimer: 2 + Math.random() * 4,
         footstepTimer: 0,
         spawnPos: sp.clone(),
         lastCheckpointZ: sp.z,
@@ -1732,8 +1664,10 @@ export class StumbleEngine {
   public syncRemotePlayers(players: RoomPlayerState[], localUid: string) {
     if (this.mode !== 'match' || !this.currentMap) return;
     const activeIds = new Set<string>();
+    const nowMs = Date.now();
     for (const rp of players) {
       if (!rp.uid || rp.uid === localUid) continue;
+      if (rp.updatedAtMs && rp.updatedAtMs > 0 && nowMs - rp.updatedAtMs > 15000) continue;
       activeIds.add(rp.uid);
       const team: TeamId | undefined =
         this.groupMode === 'teams'
@@ -3832,11 +3766,11 @@ export class StumbleEngine {
           moveX = ix * cos + iz * sin;
           moveZ = -ix * sin + iz * cos;
         } else {
-          // Smart AI bot steering
+          // Pro AI bot steering (much smarter & faster reactions)
           a.aiDecisionTimer -= dt;
           if (a.aiDecisionTimer <= 0) {
-            a.aiDecisionTimer = 0.45 + Math.random() * 0.7;
-            a.aiTargetX = (Math.random() - 0.5) * (map.isRace ? 9.5 : 14);
+            a.aiDecisionTimer = 0.12 + Math.random() * 0.16;
+            a.aiTargetX = (Math.random() - 0.5) * (map.isRace ? 7.5 : 12);
           }
           if (map.isRace) {
             moveZ = -1;
@@ -3844,16 +3778,16 @@ export class StumbleEngine {
             let bestScore = Infinity;
             let groundUnderAhead = false;
             for (const p of map.platforms) {
-              if (p.fallingTile && p.fallingTile.fallen) continue;
+              if (p.fallingTile && (p.fallingTile.fallen || p.fallingTile.triggered)) continue;
               if (p.y > a.pos.y + 2.4) continue;
-              if (p.z < a.pos.z - 0.5 && p.z > a.pos.z - 16) {
-                const score = a.pos.z - p.z + Math.abs(p.x - a.pos.x) * 0.65;
+              if (p.z < a.pos.z - 0.4 && p.z > a.pos.z - 18) {
+                const score = (a.pos.z - p.z) * 0.85 + Math.abs(p.x - a.pos.x) * 0.55;
                 if (score < bestScore) {
                   bestScore = score;
                   bestPlat = p;
                 }
               }
-              const lookZ = a.pos.z - 1.9;
+              const lookZ = a.pos.z - 2.1;
               let ldx = a.pos.x - p.x;
               let ldz = lookZ - p.z;
               if (p.rotY) {
@@ -3866,23 +3800,35 @@ export class StumbleEngine {
               }
               const inFoot =
                 p.shape === 'disc'
-                  ? Math.hypot(ldx, ldz) <= p.w / 2 + 0.15
-                  : Math.abs(ldx) <= p.w / 2 + 0.15 && Math.abs(ldz) <= p.d / 2 + 0.15;
-              if (inFoot && Math.abs(p.y - a.pos.y) < 1.8) {
+                  ? Math.hypot(ldx, ldz) <= p.w / 2 - 0.1
+                  : Math.abs(ldx) <= p.w / 2 - 0.1 && Math.abs(ldz) <= p.d / 2 - 0.1;
+              if (inFoot && Math.abs(p.y - a.pos.y) < 1.9) {
                 groundUnderAhead = true;
               }
             }
-            const laneOffset = ((a.id % 5) - 2) * (bestPlat ? Math.min(0.65, bestPlat.w * 0.12) : 0.6);
+            const laneOffset = ((a.id % 5) - 2) * (bestPlat ? Math.min(0.42, bestPlat.w * 0.08) : 0.35);
             const desiredX = bestPlat ? bestPlat.x + laneOffset : a.aiTargetX;
-            moveX = THREE.MathUtils.clamp((desiredX - a.pos.x) * 0.42, -0.92, 0.92);
+            moveX = THREE.MathUtils.clamp((desiredX - a.pos.x) * 0.72, -1, 1);
             if (!groundUnderAhead && a.grounded) {
-              a.jumpBuffer = 0.14;
+              a.jumpBuffer = 0.18;
+            } else if (!groundUnderAhead && !a.grounded && !a.diving && !a.diveUsedInAir && a.vel.y < 1.2) {
+              this.performDive(a);
             }
-            // Jump over obstacles ahead
+            // Jump or dodge obstacles ahead reliably
             for (const o of map.obstacles) {
               const dz = a.pos.z - o.z;
-              if (dz > 1.2 && dz < 4.5 && Math.abs(a.pos.x - o.x) < 3.5 && a.grounded && Math.random() < 0.08 * a.aiSkill) {
-                a.jumpBuffer = 0.12;
+              if (dz > 0.6 && dz < 5.0) {
+                if (o.kind === 'wall' || o.kind === 'sweeper' || o.kind === 'laser') {
+                  if (a.grounded && Math.abs(a.pos.x - o.x) < 4.2) {
+                    a.jumpBuffer = 0.18;
+                  }
+                } else if (o.kind === 'slider' || o.kind === 'ball') {
+                  if (Math.abs(a.pos.x - o.x) < 2.8) {
+                    moveX = a.pos.x >= o.x ? 1 : -1;
+                  }
+                } else if (a.grounded && Math.abs(a.pos.x - o.x) < 3.6 && Math.random() < 0.38 * a.aiSkill) {
+                  a.jumpBuffer = 0.16;
+                }
               }
             }
           } else {
@@ -4014,13 +3960,13 @@ export class StumbleEngine {
                 }
               } else if (o.kind === 'track_laser') {
                 const dz = a.pos.z - o.z;
-                if (o.laserMode === 'horizontal' && dz > 0.4 && dz < 4.6 && a.grounded) {
-                  a.jumpBuffer = 0.14;
+                if (o.laserMode === 'horizontal' && dz > 0.2 && dz < 5.2 && a.grounded) {
+                  a.jumpBuffer = 0.18;
                 } else if (
                   o.laserMode === 'vertical' &&
                   dz > -0.5 &&
-                  dz < 6.4 &&
-                  Math.abs(a.pos.x - o.x) < 2.4
+                  dz < 7.2 &&
+                  Math.abs(a.pos.x - o.x) < 3.0
                 ) {
                   moveX = a.pos.x >= o.x ? 1 : -1;
                 }
@@ -4032,11 +3978,11 @@ export class StumbleEngine {
                 const rz = a.pos.z - o.z;
                 const lx = rx * cos - rz * sin;
                 const lz = rx * sin + rz * cos;
-                if (Math.abs(lx) < o.halfW + 0.4 && Math.abs(lz) < 2.4 && a.grounded) {
-                  a.jumpBuffer = 0.15;
+                if (Math.abs(lx) < o.halfW + 0.6 && Math.abs(lz) < 3.1 && a.grounded) {
+                  a.jumpBuffer = 0.18;
                 }
-              } else if (o.kind === 'sweeper' && a.grounded && Math.random() < 0.03 * a.aiSkill) {
-                a.jumpBuffer = 0.1;
+              } else if (o.kind === 'sweeper' && a.grounded) {
+                a.jumpBuffer = 0.16;
               }
             }
 
@@ -5414,18 +5360,18 @@ export class StumbleEngine {
       this.lobbyClouds.forEach((c, i) => {
         c.position.x += Math.sin(this.totalTime * 0.2 + i) * 0.002;
       });
-    } else if (this.mode === 'customize') {
+    } else if (this.mode === 'customize' || this.mode === 'profile') {
       if (this.heroRig) {
-        if (!this.dragging) this.heroYaw += dt * 0.35;
+        // No auto-rotation in Personalizar / Perfil — only manual drag turns the character
         this.heroRig.root.rotation.y = this.heroYaw;
-        this.heroRig.setShield(this.previewShield, this.totalTime);
+        this.heroRig.setShield(this.mode === 'customize' ? this.previewShield : false, this.totalTime);
         this.heroRig.animate(
           this.totalTime,
           0,
           true,
           false,
           false,
-          this.previewAnimOverride || this.profile.equippedAnim
+          this.mode === 'customize' ? this.previewAnimOverride || this.profile.equippedAnim : 'hero'
         );
       }
     } else if (this.mode === 'match') {
@@ -5556,7 +5502,7 @@ export class StumbleEngine {
     if (!this.dragging || e.pointerId !== this.activeDragPointerId) return;
     const dx = e.clientX - this.lastPointerX;
     this.lastPointerX = e.clientX;
-    if (this.mode === 'lobby' || this.mode === 'customize') {
+    if (this.mode === 'lobby' || this.mode === 'customize' || this.mode === 'profile') {
       this.heroYaw += dx * 0.012;
     } else if (this.mode === 'match' && !this.paused) {
       this.cameraYaw -= dx * 0.006;

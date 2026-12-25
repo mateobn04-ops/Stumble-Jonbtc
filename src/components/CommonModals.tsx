@@ -133,13 +133,13 @@ export const BetaSkinsModal: React.FC<{
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   return (
-    <ModalShell title="Probador Rápido de Skins (.glb)" onClose={onClose} maxWidth="max-w-3xl">
+    <ModalShell title="Probador Rápido de Skins (.glb / .3d)" onClose={onClose} maxWidth="max-w-3xl">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[#facc15]/60 bg-[#091431]/85 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={fileRef}
             type="file"
-            accept=".glb"
+            accept=".glb,.3d"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -154,7 +154,7 @@ export const BetaSkinsModal: React.FC<{
             className="stumble-btn flex items-center gap-1.5 rounded-lg border-2 border-[#14532d] bg-[#22c55e] px-3 py-1.5 text-xs font-black uppercase text-white shadow-[0_3px_0_#14532d] disabled:opacity-60"
           >
             <Upload size={14} />
-            {loadingGlbSkin ? 'Cargando .glb...' : 'Subir Skin .glb'}
+            {loadingGlbSkin ? 'Cargando...' : 'Subir Skin .glb/.3d'}
           </button>
           <button
             type="button"
@@ -163,12 +163,12 @@ export const BetaSkinsModal: React.FC<{
               onResetBaseSkin();
             }}
             className={`stumble-btn rounded-lg border-2 px-3 py-1.5 text-xs font-black uppercase ${
-              !activeCustomSkinId
+              !activeCustomSkinId && equippedSkinId === 'mr_stumble'
                 ? 'border-[#fde047] bg-[#2563eb] text-white'
                 : 'border-white/30 bg-[#1e293b] text-sky-100'
             }`}
           >
-            Personaje Base
+            Mr. Stumble
           </button>
         </div>
         {activeCustomSkinId && (
@@ -222,10 +222,9 @@ export const BetaSkinsModal: React.FC<{
               <span className="mt-2 w-full truncate text-center text-xs font-black text-white">
                 {cs.name}
               </span>
-              <span className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-sky-300">
-                {cs.syncedToCloud && <Cloud size={11} />}
-                {downloading ? 'Cargando...' : 'GLB 3D'}
-              </span>
+              {downloading && (
+                <span className="mt-0.5 text-[10px] font-bold text-sky-300">Cargando...</span>
+              )}
               {active && (
                 <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4ade80] text-[#052e16]">
                   <Check size={12} strokeWidth={3} />
@@ -253,7 +252,6 @@ export const BetaSkinsModal: React.FC<{
               <span className="mt-2 w-full truncate text-center text-xs font-black text-white">
                 {s.name}
               </span>
-              <span className="mt-0.5 text-[10px] font-bold uppercase text-amber-300">Beta</span>
               {active && (
                 <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#4ade80] text-[#052e16]">
                   <Check size={12} strokeWidth={3} />
@@ -264,11 +262,9 @@ export const BetaSkinsModal: React.FC<{
         })}
       </div>
 
-      {customSkins.length === 0 && SKINS.length === 0 && (
-        <p className="mt-3 text-center text-xs font-bold text-sky-200">
-          Sube cualquier archivo .glb con el botón verde para probarlo al instante en el podio 3D.
-        </p>
-      )}
+      <p className="mt-3 text-center text-xs font-bold text-sky-200">
+        Sube cualquier archivo .glb o .3d para probarlo y compartirlo con otros jugadores en el podio 3D.
+      </p>
     </ModalShell>
   );
 };
@@ -1192,6 +1188,7 @@ export const ProfileStatsModal: React.FC<{
   const [nameInput, setNameInput] = useState(profile.name);
   const [nameError, setNameError] = useState<string | null>(null);
   const [savingName, setSavingName] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setNameInput(profile.name);
@@ -1219,244 +1216,240 @@ export const ProfileStatsModal: React.FC<{
     }
   };
 
+  const handleCopyName = () => {
+    sfx.click();
+    try {
+      void navigator.clipboard?.writeText(profile.name);
+    } catch {
+      // Ignore clipboard permission failures
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+  };
+
   const tier = getRankTier(profile.rp);
   const xpCurrent = Math.max(0, Math.min(XP_PER_LEVEL, profile.xp % XP_PER_LEVEL));
   const xpPct = Math.round((xpCurrent / XP_PER_LEVEL) * 100);
-  const totalXp = Math.max(0, (Math.max(1, profile.level) - 1) * XP_PER_LEVEL + xpCurrent);
   const winRate =
     profile.totalMatches > 0 ? Math.round((profile.totalWins / profile.totalMatches) * 100) : 0;
   const totalJumps = profile.missionsProgress?.m_jmp20 || 0;
   const totalAbilities = profile.missionsProgress?.m_ab5 || 0;
 
   return (
-    <ModalShell title="Estadísticas" onClose={onClose} maxWidth="max-w-xl">
-      <div className="flex flex-col gap-3">
-        {/* Player Hero Summary Card */}
-        <div className="flex flex-col gap-3 rounded-2xl border-2 border-[#38bdf8]/80 bg-[#091c49] p-3.5 sm:flex-row sm:items-center">
-          <div className="relative mx-auto flex shrink-0 items-center justify-center sm:mx-0">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border-[3px] border-[#38bdf8] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] shadow-lg">
-              <SkinAvatar skinId={profile.equippedSkin} size={74} />
+    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col overflow-hidden select-none">
+      {/* Blue Header matching image_ab241539.png */}
+      <header className="pointer-events-auto relative z-10 flex h-16 shrink-0 items-center justify-center border-b-[3px] border-[#0b132b] bg-gradient-to-b from-[#0b68d8] via-[#0455bf] to-[#03429c] px-4 shadow-[0_4px_0_rgba(9,20,49,0.3)]">
+        <button
+          type="button"
+          onClick={() => {
+            sfx.click();
+            onClose();
+          }}
+          aria-label="Volver"
+          className="stumble-btn absolute left-3 flex h-10 w-14 items-center justify-center rounded-lg border-[2.5px] border-[#0b132b] bg-gradient-to-b from-[#ff6b52] via-[#ef4444] to-[#b91c1c] shadow-[0_3px_0_#7f1d1d] sm:left-5"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M15 5L8 12L15 19" stroke="#ffffff" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <h1
+          className="text-3xl font-black tracking-wide text-white drop-shadow-[0_3px_0_#0b132b] sm:text-4xl"
+          style={{ WebkitTextStroke: '2px #0b132b', paintOrder: 'stroke fill' }}
+        >
+          Perfil
+        </h1>
+      </header>
+
+      {/* Main Split: Transparent Left (Live 3D character visible!) | Right Dark Slate-Blue Card */}
+      <div className="relative flex flex-1 items-center justify-end p-4 sm:pr-10">
+        <div className="pointer-events-auto flex max-h-[84vh] w-full max-w-[540px] flex-col overflow-hidden rounded-xl border-[3px] border-[#0b132b] bg-[#2a5680]/88 shadow-[0_12px_28px_rgba(0,0,0,0.4)]">
+          {/* Card Header Bar: Copy | Name | Edit Pencil */}
+          <div className="flex items-center justify-between gap-2 bg-[#071f3f] px-4 py-3">
+            <button
+              type="button"
+              onClick={handleCopyName}
+              title={copied ? '¡Copiado!' : 'Copiar nombre'}
+              className="stumble-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/10 text-slate-200 hover:bg-white/20"
+            >
+              {copied ? <Check size={18} className="text-[#4ade80]" /> : <Copy size={18} />}
+            </button>
+
+            <span
+              className="max-w-full truncate text-center text-2xl font-black uppercase tracking-wide text-white sm:text-3xl"
+              style={{ WebkitTextStroke: '1px #040c24', paintOrder: 'stroke fill' }}
+            >
+              <RichNameText text={profile.name} />
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click();
+                setNameInput(profile.name);
+                setNameError(null);
+                setEditingName((v) => !v);
+              }}
+              aria-label="Editar nombre"
+              className="stumble-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/10 text-slate-200 hover:bg-white/20"
+            >
+              <Pencil size={18} />
+            </button>
+          </div>
+
+          {/* Inline Name Editor */}
+          {editingName && (
+            <div className="border-b-2 border-[#0b132b] bg-[#0b264d] px-4 py-3">
+              <div className="flex items-center justify-between text-[10px] font-black uppercase">
+                <span className="text-sky-200">Nombre de jugador</span>
+                <span className="text-emerald-400">Guardado local inmediato</span>
+              </div>
+              <div className="mt-1.5 flex gap-2">
+                <input
+                  value={nameInput}
+                  onChange={(e) => {
+                    setNameInput(e.target.value);
+                    if (nameError) setNameError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      void handleSaveName();
+                    }
+                  }}
+                  placeholder="TuNombrePro"
+                  className="min-w-0 flex-1 rounded-lg border-2 border-[#38bdf8] bg-[#06152e] px-3 py-1.5 text-sm font-bold text-white outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleSaveName()}
+                  disabled={savingName}
+                  className="stumble-btn shrink-0 rounded-lg border-2 border-[#14532d] bg-[#22c55e] px-3.5 py-1.5 text-xs font-black uppercase text-white disabled:opacity-50"
+                >
+                  {savingName ? '...' : 'Guardar'}
+                </button>
+              </div>
+              {nameError && <p className="mt-1 text-xs font-bold text-[#fca5a5]">{nameError}</p>}
             </div>
+          )}
+
+          {/* Level Hexagon Badge + Cyan Glossy XP Bar */}
+          <div className="flex items-center gap-3 border-b-2 border-[#0c2647] bg-[#164a7c]/95 px-5 py-4">
             <div
-              className="absolute -bottom-2 -right-2 flex h-10 w-10 items-center justify-center bg-gradient-to-b from-[#67e8f9] via-[#06b6d4] to-[#0e7490] shadow-md"
+              className="flex h-14 w-14 shrink-0 items-center justify-center border-[3px] border-white bg-gradient-to-b from-[#67e8f9] via-[#06b6d4] to-[#0284c7] shadow-lg"
               style={{
                 clipPath: 'polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%)',
               }}
             >
-              <span className="stumble-text-sm text-base leading-none">{profile.level}</span>
+              <span
+                className="text-2xl font-black text-white drop-shadow"
+                style={{ WebkitTextStroke: '1.2px #0b132b', paintOrder: 'stroke fill' }}
+              >
+                {profile.level}
+              </span>
+            </div>
+
+            <div className="relative h-7 flex-1 overflow-hidden rounded-md border-[2.5px] border-[#0b132b] bg-[#08172b] shadow-inner">
+              <div
+                className="h-full bg-gradient-to-r from-[#06b6d4] via-[#22d3ee] to-[#7dd3fc] transition-all"
+                style={{ width: `${Math.max(4, xpPct)}%` }}
+              />
+              <span
+                className="absolute inset-0 flex items-center justify-center text-sm font-black tabular-nums text-white"
+                style={{ WebkitTextStroke: '1px #0b132b', paintOrder: 'stroke fill' }}
+              >
+                {xpCurrent}/{XP_PER_LEVEL}
+              </span>
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-center sm:text-left">
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
-              <span className="max-w-full truncate font-player-name text-lg tracking-wide text-white drop-shadow-[0_1px_0_#000] sm:text-xl">
-                <RichNameText text={profile.name} />
-              </span>
-              <span
-                className="inline-flex items-center gap-1 rounded-md border border-white/40 px-2 py-0.5 text-[10px] font-black uppercase text-white shadow"
-                style={{
-                  background: `linear-gradient(135deg, ${tier.color}, ${tier.secondary})`,
-                }}
-              >
-                <Shield size={11} />
-                {tier.name} · T{profile.rankedSeason}
-              </span>
+          {/* Trophies (Copas) & Crowns (Coronas) Row matching image_ab241539.png */}
+          <div className="flex flex-wrap items-center justify-center gap-5 border-b-2 border-[#0c2647]/60 bg-[#133b69]/80 px-5 py-3.5 sm:gap-8">
+            <div className="flex items-center gap-2">
+              <Award size={30} className="text-[#facc15] drop-shadow-[0_2px_0_#78350f]" />
+              <div className="rounded-md bg-[#071a33] px-4 py-1 text-center text-sm font-black tabular-nums text-white">
+                {profile.rp.toLocaleString('es-ES')}
+              </div>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-black text-sky-200">
-              <span>Nivel {profile.level}</span>
-              <span className="tabular-nums">
-                {xpCurrent}/{XP_PER_LEVEL} XP ({xpPct}%)
-              </span>
+            <div className="flex items-center gap-2">
+              <CrownIcon size={30} />
+              <div className="rounded-md bg-[#071a33] px-4 py-1 text-center text-sm font-black tabular-nums text-white">
+                {profile.crowns.toLocaleString('es-ES')}
+              </div>
             </div>
-            <div className="relative h-4 w-full overflow-hidden rounded-md border border-[#05102b] bg-[#040c24]">
-              <div
-                className="h-full bg-gradient-to-r from-[#38bdf8] to-[#93c5fd] transition-all"
-                style={{ width: `${xpPct}%` }}
-              />
-              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black leading-none text-white tabular-nums drop-shadow-[0_1px_0_#000]">
-                XP total: {totalXp.toLocaleString('es-ES')}
-              </span>
+          </div>
+
+          {/* Clean Secondary Stats inside card */}
+          <div className="custom-scroll flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="rounded-lg bg-[#0d294a]/75 p-2.5">
+                <div className="text-lg font-black tabular-nums text-[#4ade80]">
+                  {profile.totalWins.toLocaleString('es-ES')}
+                </div>
+                <div className="text-[10px] font-black uppercase text-sky-200">Victorias</div>
+              </div>
+              <div className="rounded-lg bg-[#0d294a]/75 p-2.5">
+                <div className="text-lg font-black tabular-nums text-white">
+                  {profile.totalMatches.toLocaleString('es-ES')}
+                </div>
+                <div className="text-[10px] font-black uppercase text-sky-200">Partidas</div>
+              </div>
+              <div className="rounded-lg bg-[#0d294a]/75 p-2.5">
+                <div className="text-lg font-black tabular-nums text-[#67e8f9]">{winRate}%</div>
+                <div className="text-[10px] font-black uppercase text-sky-200">% Win</div>
+              </div>
             </div>
 
-            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.click();
-                  setNameInput(profile.name);
-                  setNameError(null);
-                  setEditingName((v) => !v);
-                }}
-                className="stumble-btn inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#854d0e] bg-gradient-to-b from-[#ffe23b] to-[#f59e0b] px-3 py-1 text-[11px] font-black text-[#0e1e47]"
-              >
-                <Pencil size={12} />
-                {editingName ? 'Cerrar editor' : 'Cambiar nombre'}
-              </button>
+            <div className="grid grid-cols-2 gap-2 text-xs font-black text-white">
+              <div className="flex items-center justify-between rounded-lg bg-[#0a203b]/80 px-3 py-2">
+                <span className="flex items-center gap-1.5 text-sky-200">
+                  <GemIcon size={15} /> Gemas
+                </span>
+                <span className="tabular-nums text-[#4ade80]">{profile.gems.toLocaleString('es-ES')}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-[#0a203b]/80 px-3 py-2">
+                <span className="flex items-center gap-1.5 text-sky-200">
+                  <TokenIcon size={15} /> Fichas
+                </span>
+                <span className="tabular-nums text-[#e879f9]">{profile.tokens.toLocaleString('es-ES')}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-[#0a203b]/80 px-3 py-2">
+                <span className="flex items-center gap-1.5 text-sky-200">
+                  <Shield size={14} style={{ color: tier.color }} /> Rango
+                </span>
+                <span>{tier.name}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-[#0a203b]/80 px-3 py-2">
+                <span className="flex items-center gap-1.5 text-sky-200">
+                  <Zap size={14} className="text-[#facc15]" /> XP Pase
+                </span>
+                <span className="tabular-nums">{profile.passXp.toLocaleString('es-ES')}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-[#0a203b]/80 px-3 py-2">
+                <span className="text-sky-200">Saltos</span>
+                <span className="tabular-nums">{totalJumps.toLocaleString('es-ES')}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-[#0a203b]/80 px-3 py-2">
+                <span className="text-sky-200">Habilidades usadas</span>
+                <span className="tabular-nums">{totalAbilities.toLocaleString('es-ES')}</span>
+              </div>
+            </div>
+
+            <div className="mt-auto flex justify-end pt-1">
               <button
                 type="button"
                 onClick={() => {
                   sfx.click();
                   onOpenSettings();
                 }}
-                className="stumble-btn inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#38bdf8] bg-[#1d4ed8] px-3 py-1 text-[11px] font-black text-white"
+                className="stumble-btn rounded-lg border-2 border-[#0b132b] bg-[#2563eb] px-4 py-1.5 text-xs font-black uppercase text-white shadow-[0_3px_0_#0b132b]"
               >
                 Ajustes
               </button>
             </div>
-
-            {editingName && (
-              <div className="mt-1.5 rounded-xl border border-[#38bdf8]/70 bg-[#05153a] p-2.5 text-left">
-                <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-black uppercase text-sky-200">
-                    Nombre de jugador
-                  </label>
-                  <span className="text-[10px] font-bold text-emerald-400">
-                    Guardado local inmediato
-                  </span>
-                </div>
-                <div className="mt-1 flex gap-2">
-                  <input
-                    value={nameInput}
-                    onChange={(e) => {
-                      setNameInput(e.target.value);
-                      if (nameError) setNameError(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        void handleSaveName();
-                      }
-                    }}
-                    placeholder="TuNombrePro"
-                    className="min-w-0 flex-1 rounded-lg border-2 border-[#38bdf8] bg-[#091431] px-2.5 py-1.5 text-xs font-bold text-white outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleSaveName();
-                    }}
-                    disabled={savingName}
-                    className="stumble-btn shrink-0 rounded-lg border border-[#14532d] bg-[#22c55e] px-3 py-1.5 text-xs font-black text-white disabled:opacity-50"
-                  >
-                    {savingName ? '...' : 'Guardar'}
-                  </button>
-                </div>
-                {nameError && (
-                  <p className="mt-1 text-[11px] font-bold text-[#fca5a5]">{nameError}</p>
-                )}
-                <div className="mt-1.5 rounded-md border border-[#3b82f6]/50 bg-[#091431]/80 px-2.5 py-1">
-                  <div className="stumble-text-sm truncate text-base">
-                    <RichNameText text={nameInput || 'StumbleJonbtc'} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Main Match & Ranked Stats */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#facc15]/60 bg-[#0a1d4d] p-2.5 text-center shadow">
-            <CrownIcon size={24} />
-            <span className="stumble-text text-xl tabular-nums text-[#fde047]">
-              {profile.crowns.toLocaleString('es-ES')}
-            </span>
-            <span className="text-[10px] font-black uppercase text-sky-200">Coronas</span>
-          </div>
-
-          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#4ade80]/60 bg-[#0a1d4d] p-2.5 text-center shadow">
-            <Award size={22} className="text-[#4ade80]" />
-            <span className="stumble-text text-xl tabular-nums text-white">
-              {profile.totalWins.toLocaleString('es-ES')}
-            </span>
-            <span className="text-[10px] font-black uppercase text-sky-200">Victorias</span>
-          </div>
-
-          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#38bdf8]/60 bg-[#0a1d4d] p-2.5 text-center shadow">
-            <Gamepad2 size={22} className="text-[#38bdf8]" />
-            <span className="stumble-text text-xl tabular-nums text-white">
-              {profile.totalMatches.toLocaleString('es-ES')}
-            </span>
-            <span className="text-[10px] font-black uppercase text-sky-200">Partidas</span>
-          </div>
-
-          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#22d3ee]/60 bg-[#0a1d4d] p-2.5 text-center shadow">
-            <Percent size={20} className="text-[#22d3ee]" />
-            <span className="stumble-text text-xl tabular-nums text-[#67e8f9]">{winRate}%</span>
-            <span className="text-[10px] font-black uppercase text-sky-200">% Victorias</span>
-          </div>
-
-          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#c084fc]/60 bg-[#0a1d4d] p-2.5 text-center shadow">
-            <Shield size={20} style={{ color: tier.color }} />
-            <span className="stumble-text text-xl tabular-nums text-white">
-              {profile.rp.toLocaleString('es-ES')}
-            </span>
-            <span className="text-[10px] font-black uppercase text-sky-200">Puntos RP</span>
-          </div>
-
-          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#38bdf8]/60 bg-[#0a1d4d] p-2.5 text-center shadow">
-            <Zap size={20} className="text-[#facc15]" />
-            <span className="stumble-text text-xl tabular-nums text-white">
-              {profile.passXp.toLocaleString('es-ES')}
-            </span>
-            <span className="text-[10px] font-black uppercase text-sky-200">XP Pase</span>
-          </div>
-        </div>
-
-        {/* Currencies & Extra Activity */}
-        <div className="rounded-xl border-2 border-[#1e40af] bg-[#0a1d4d] p-3">
-          <div className="mb-2 text-[11px] font-black uppercase tracking-wide text-sky-300">
-            Resumen de progreso y colección
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-xs font-black text-white sm:grid-cols-3">
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="flex items-center gap-1 text-sky-200">
-                <GemIcon size={15} /> Gemas
-              </span>
-              <span className="tabular-nums text-[#4ade80]">{profile.gems.toLocaleString('es-ES')}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="flex items-center gap-1 text-sky-200">
-                <TokenIcon size={15} /> Fichas
-              </span>
-              <span className="tabular-nums text-[#e879f9]">{profile.tokens.toLocaleString('es-ES')}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="flex items-center gap-1 text-sky-200">
-                <Sparkles size={13} className="text-[#38bdf8]" /> Habilidad
-              </span>
-              <span className="tabular-nums text-[#67e8f9]">
-                {profile.abilityTokens.toLocaleString('es-ES')}
-              </span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="text-sky-200">Skins</span>
-              <span className="tabular-nums">{profile.ownedSkins.length}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="text-sky-200">Gestos</span>
-              <span className="tabular-nums">{profile.ownedEmotes.length}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="text-sky-200">Habilidades</span>
-              <span className="tabular-nums">{profile.ownedAbilities.length}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="text-sky-200">Saltos</span>
-              <span className="tabular-nums">{totalJumps.toLocaleString('es-ES')}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="text-sky-200">Hab. usadas</span>
-              <span className="tabular-nums">{totalAbilities.toLocaleString('es-ES')}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-lg bg-[#05153a] px-2.5 py-1.5">
-              <span className="text-sky-200">Eventos</span>
-              <span className="tabular-nums">{profile.claimedEvents.length}</span>
-            </div>
           </div>
         </div>
       </div>
-    </ModalShell>
+    </div>
   );
 };
 

@@ -138,33 +138,14 @@ export function generateRandomPlayerName(extraTaken: string[] = []): string {
   return `StumbleJonbtc${Date.now()}${Math.floor(Math.random() * 1000)}`;
 }
 
-const BOT_PREFIXES = [
-  'El', 'La', 'Super', 'Mega', 'Ultra', 'Neo', 'Pro', 'Mini', 'Dark', 'Gold',
-  'Rey', 'Cap', 'Cyber', 'Turbo', 'Hyper', 'Mr', 'Sr', 'Lil', 'Max', 'Pixel',
-  'Sombra', 'Rayo', 'Fuego', 'Hielo', 'Astro', 'Krono', 'Taco', 'Ninja', 'Gato',
-  'Panda', 'Lobo', 'Pato', 'Pollo', 'Zorro', 'Tigre', 'Nube', 'Nova', 'Flash',
-  'Drift', 'Jump', 'Spin', 'Block', 'Dash', 'Lava', 'Star', 'Sky', 'Sol',
-  'Luna', 'Iron', 'Ice', 'Blaze', 'Crazy', 'Lucky', 'Fast', 'Wild', 'Cool',
-  'Epic', 'Toxic', 'Mistico', 'Veloz', 'Bravo', 'Fiero', 'Zeta', 'Omega',
-];
-
-const BOT_CORES = [
-  'Gamer', 'Player', 'Runner', 'Dasher', 'Jumper', 'King', 'Boss', 'Kid',
-  'Boy', 'Girl', 'Bro', 'Ninja', 'Panda', 'Gato', 'Lobo', 'Pato', 'Pollo',
-  'Taco', 'Banana', 'Block', 'Lava', 'Star', 'Flash', 'Turbo', 'Storm',
-  'Shadow', 'Knight', 'Hero', 'Fox', 'Bear', 'Wolf', 'Duck', 'Frog', 'Shark',
-  'Dino', 'Ghost', 'Robot', 'Wizard', 'Pirate', 'Spark', 'Bolt', 'Sonic',
-  'Comet', 'Meteor', 'Vortex', 'Ace', 'Legend', 'Master', 'Titan', 'Fury',
-  'Wave', 'Rush', 'Champ', 'Yeti', 'Cactus', 'Chilli', 'Mango', 'Kiwi',
-  'Nacho', 'Churro', 'Cobra', 'Dragon', 'Phoenix', 'Falcon', 'Puma', 'Leon',
-  'Rana', 'Conejo', 'Mono', 'Bicho', 'Crack', 'Genio', 'Jefe', 'Capo',
-  'Trueno', 'Viento', 'Fenix', 'Nieve', 'Slime', 'Candy', 'Pizza', 'Sushi',
-];
-
-const BOT_SUFFIXES = [
-  '', '', '', 'ES', 'YT', 'PRO', 'GG', 'OP', 'TV', 'MX', 'AR', 'CL', 'CO',
-  'HD', 'X', '7', '9', '10', '12', '23', '24', '42', '64', '77', '88', '99',
-  '07', '11', '33', '55', '_X', '_ES', '_YT', '_GG', '_99', '_7',
+const BOT_FIRST_NAMES = [
+  'Lucas', 'Mateo', 'Sofi', 'Valen', 'Nico', 'Camila', 'Diego', 'Martina',
+  'Thiago', 'Lucia', 'Benja', 'Paula', 'Gael', 'Emma', 'Santi', 'Abril',
+  'Leo', 'Mia', 'Hugo', 'Sara', 'Bruno', 'Clara', 'Tomi', 'Julia',
+  'Alex', 'Lola', 'Ivan', 'Alma', 'Dylan', 'Elena', 'Marcos', 'Vero',
+  'Javi', 'Nora', 'Rafa', 'Iris', 'Kevin', 'Aina', 'Pablo', 'Carla',
+  'Dani', 'Lina', 'Saul', 'Rocio', 'Iker', 'Noa', 'Gabo', 'Vera',
+  'Paco', 'Tati', 'Fede', 'Gabi', 'Maxi', 'Sami', 'Rami', 'Meli',
 ];
 
 function pickRandom<T>(arr: readonly T[]): T {
@@ -183,27 +164,20 @@ export function shuffleArray<T>(items: readonly T[]): T[] {
 }
 
 export function generateRandomBotName(usedNames: Set<string>): string {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const roll = Math.random();
-    let candidate: string;
-    if (roll < 0.14) {
-      // Classic curated bot name occasionally mixed in
-      candidate = pickRandom(BOT_NAMES);
-    } else if (roll < 0.5) {
-      candidate = `${pickRandom(BOT_PREFIXES)}${pickRandom(BOT_CORES)}${pickRandom(BOT_SUFFIXES)}`;
-    } else if (roll < 0.78) {
-      candidate = `${pickRandom(BOT_CORES)}${pickRandom(BOT_PREFIXES)}${Math.random() < 0.45 ? Math.floor(1 + Math.random() * 99) : ''}`;
-    } else {
-      candidate = `${pickRandom(BOT_PREFIXES)}_${pickRandom(BOT_CORES)}${Math.random() < 0.5 ? Math.floor(1 + Math.random() * 999) : ''}`;
-    }
-    if (candidate.length > 16) candidate = candidate.slice(0, 16);
-    const key = candidate.trim().toLowerCase();
-    if (key && !usedNames.has(key)) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const first = pickRandom(BOT_FIRST_NAMES);
+    const numLen = Math.random() < 0.3 ? 2 : Math.random() < 0.75 ? 3 : 4;
+    const min = Math.pow(10, numLen - 1);
+    const max = Math.pow(10, numLen) - 1;
+    const digits = Math.floor(min + Math.random() * (max - min + 1));
+    const candidate = `${first}${digits}`;
+    const key = candidate.toLowerCase();
+    if (!usedNames.has(key)) {
       usedNames.add(key);
       return candidate;
     }
   }
-  const fallback = `Bot_${Math.floor(1000 + Math.random() * 9000)}`;
+  const fallback = `${pickRandom(BOT_FIRST_NAMES)}${Math.floor(1000 + Math.random() * 9000)}`;
   usedNames.add(fallback.toLowerCase());
   return fallback;
 }
@@ -216,7 +190,7 @@ export function generateShuffledBotRoster(
   const safeCount = Math.max(0, Math.floor(count));
   if (safeCount === 0) return [];
   const usedNames = new Set(takenNames.map((n) => n.trim().toLowerCase()).filter(Boolean));
-  const safePool = skinPool.length > 0 ? skinPool : [''];
+  const safePool = skinPool.length > 0 ? skinPool : ['mr_stumble', 'ms_stumble'];
   let shuffledSkins = shuffleArray(safePool);
   let skinCursor = 0;
 
@@ -278,8 +252,8 @@ export function createDefaultProfile(): PlayerProfile {
     rankedSeasonEndMs: Date.now() + RANKED_SEASON_MS,
     passXp: 35,
     passTierClaimed: 0,
-    ownedSkins: [],
-    equippedSkin: '',
+    ownedSkins: SKINS.map((s) => s.id),
+    equippedSkin: 'mr_stumble',
     equippedColor: '#f6c39b',
     equippedEmotes: ['ghost_b', 'wave_hi', 'gg', 'crown_win'],
     ownedEmotes: EMOTES.filter((e) => !e.lockedByCode).map((e) => e.id),
@@ -439,13 +413,13 @@ export function loadProfile(): PlayerProfile {
       rankedSeasonEndMs,
       abilityLevels: { ...def.abilityLevels, ...(parsed.abilityLevels || {}) },
       missionsProgress: { ...def.missionsProgress, ...(parsed.missionsProgress || {}) },
-      // Clear removed skins cleanly
+      // Ensure starter skins (Mr. Stumble & Ms. Stumble) are always owned and migrate legacy empty/neutro skin
       ownedSkins: SKINS.map((s) => s.id),
       equippedSkin:
         typeof parsed.equippedSkin === 'string' &&
         (parsed.equippedSkin.startsWith('glb_') || SKINS.some((s) => s.id === parsed.equippedSkin))
           ? parsed.equippedSkin
-          : '',
+          : 'mr_stumble',
       ownedEmotes,
       ownedAbilities: ABILITIES.map((a) => a.id),
       equippedEmotes: safeEquippedEmotes,

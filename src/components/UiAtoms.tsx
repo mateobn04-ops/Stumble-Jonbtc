@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box } from 'lucide-react';
-import { ABILITY_SPRITE_CROPS, getEmoteById, getSkinById, RARITY_META, SKINS } from '../game/catalog';
+import { ABILITY_SPRITE_CROPS, getEmoteById, getSkinById, RARITY_META } from '../game/catalog';
 import { AbilityId, EmoteId } from '../game/types';
 
 export const TokenIcon: React.FC<{ size?: number }> = ({ size = 24 }) => (
@@ -269,7 +269,7 @@ export const SkinAvatar: React.FC<{ skinId: string; size?: number; className?: s
   size = 56,
   className = '',
 }) => {
-  const isGlb = skinId.startsWith('glb_') || skinId === '' || !SKINS.some((s) => s.id === skinId);
+  const isGlb = skinId.startsWith('glb_');
   if (isGlb) {
     return (
       <div
@@ -291,13 +291,35 @@ export const SkinAvatar: React.FC<{ skinId: string; size?: number; className?: s
     const sw = 2.4;
     return (
       <>
-        <rect x="17" y="40" width="30" height="20" rx="9" fill={skin.bodyColor} stroke={s} strokeWidth={sw} />
+        {skin.accessory === 'ms_cap_bow' && (
+          <ellipse cx="48" cy="36" rx="6" ry="9" transform="rotate(20 48 36)" fill="#7c2d12" stroke={s} strokeWidth={2} />
+        )}
+        <rect x="17" y="42" width="30" height="18" rx="9" fill={skin.bodyColor} stroke={s} strokeWidth={sw} />
         <rect x="17" y="53" width="30" height="7" rx="3" fill={skin.pantsColor} stroke={s} strokeWidth={2} />
-        <circle cx="32" cy="30" r="15.5" fill={skin.skinTone} stroke={s} strokeWidth={sw} />
-        <ellipse cx="26.5" cy="30.5" rx="2.1" ry="3.8" fill={s} />
-        <ellipse cx="37.5" cy="30.5" rx="2.1" ry="3.8" fill={s} />
-        <path d="M27.5 38 Q32 41.8 36.5 38" stroke={s} strokeWidth="2.1" fill="none" strokeLinecap="round" />
-        <ellipse cx="25" cy="21" rx="4.5" ry="2" fill="#ffffff" opacity="0.28" />
+        <circle cx="32" cy="32" r="15" fill={skin.skinTone} stroke={s} strokeWidth={sw} />
+        <ellipse cx="26.5" cy="32.5" rx="2.1" ry="3.8" fill={s} />
+        <ellipse cx="37.5" cy="32.5" rx="2.1" ry="3.8" fill={s} />
+        {skin.accessory === 'ms_cap_bow' && (
+          <>
+            <line x1="22.5" y1="29.5" x2="25.5" y2="30.5" stroke={s} strokeWidth="2" strokeLinecap="round" />
+            <line x1="41.5" y1="29.5" x2="38.5" y2="30.5" stroke={s} strokeWidth="2" strokeLinecap="round" />
+          </>
+        )}
+        <path d="M27.5 39.5 Q32 43 36.5 39.5" stroke={s} strokeWidth="2" fill="none" strokeLinecap="round" />
+        {(skin.accessory === 'mr_cap' || skin.accessory === 'ms_cap_bow') && (
+          <>
+            <path d="M16 26 C16 12, 48 12, 48 26 Z" fill={skin.hatColor} stroke={s} strokeWidth={sw} />
+            <rect x="29" y="10.5" width="6" height="4" rx="2" fill={skin.accentColor} stroke={s} strokeWidth={1.6} />
+            <path d="M14 25 Q32 21 53 26.5 Q32 30.5 14 27 Z" fill={skin.hatColor} stroke={s} strokeWidth={2.2} />
+            {skin.accessory === 'ms_cap_bow' && (
+              <g transform="translate(42,17) rotate(18)">
+                <ellipse cx="-5" cy="0" rx="5" ry="3.5" fill={skin.accentColor} stroke={s} strokeWidth="1.6" />
+                <ellipse cx="5" cy="0" rx="5" ry="3.5" fill={skin.accentColor} stroke={s} strokeWidth="1.6" />
+                <circle cx="0" cy="0" r="2.6" fill={skin.hatColor} stroke={s} strokeWidth="1.4" />
+              </g>
+            )}
+          </>
+        )}
       </>
     );
   };

@@ -1,22 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Edit3, Info, Trophy, X } from 'lucide-react';
+import { Pencil, Star, X } from 'lucide-react';
 import { sfx } from '../game/audio';
-import { BOT_NAMES, getAbilityById, getMapById, getRankTier, RANK_TIERS } from '../game/catalog';
+import { BOT_NAMES, getAbilityById, getRankTier, RANK_TIERS } from '../game/catalog';
 import { DEFAULT_CONTROLS, formatKeyCode, formatSeasonRemaining, RANKED_SEASON_DAYS } from '../game/storage';
 import { RichNameText, stripRichTags } from '../game/richText';
 import { MapId, PlayerProfile, ScreenId } from '../game/types';
-import { AbilityIcon, BackButton, CrownIcon, GemIcon, RankShieldIcon } from './UiAtoms';
-
-const RANKED_MAP_IDS: MapId[] = [
-  'midnight_arena_2027',
-  'firework_dash_2027',
-  'starlight_tiles_2027',
-  'blockdash',
-  'humble',
-  'lasertracer',
-  'lavaland',
-  'honeydrop',
-];
+import { AbilityIcon, GemIcon, RankShieldIcon, SkinAvatar } from './UiAtoms';
 
 interface RankedScreenProps {
   profile: PlayerProfile;
@@ -26,15 +15,29 @@ interface RankedScreenProps {
   onEditAbilities: () => void;
 }
 
+const AngledBackButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={() => {
+      sfx.click();
+      onClick();
+    }}
+    aria-label="Volver"
+    className="stumble-btn flex h-10 w-14 -skew-x-12 items-center justify-center rounded-md border-[2.5px] border-[#1e293b] bg-gradient-to-b from-[#e2e8f0] via-[#fb923c] to-[#ea580c] shadow-[0_3px_0_#0b132b]"
+  >
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className="skew-x-12">
+      <path d="M15 5L8 12L15 19" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </button>
+);
+
 export const RankedScreen: React.FC<RankedScreenProps> = ({
   profile,
   onBack,
-  onNavigate,
   onPlayRanked,
   onEditAbilities,
 }) => {
   const [modal, setModal] = useState<'none' | 'rewards' | 'leaderboard' | 'info'>('none');
-  const [selectedMap, setSelectedMap] = useState<'random' | MapId>('random');
   const [seasonLabel, setSeasonLabel] = useState(() => formatSeasonRemaining(profile.rankedSeasonEndMs));
 
   useEffect(() => {
@@ -45,222 +48,251 @@ export const RankedScreen: React.FC<RankedScreenProps> = ({
     return () => window.clearInterval(timer);
   }, [profile.rankedSeasonEndMs]);
 
-  const startRanked = () => {
-    onPlayRanked(selectedMap === 'random' ? undefined : selectedMap);
-  };
-
   const tier = getRankTier(profile.rp);
-  const progress = Math.min(100, Math.max(0, ((profile.rp - tier.minRp) / (tier.maxRp - tier.minRp)) * 100));
+  const progress = Math.min(100, Math.max(0, ((profile.rp - tier.minRp) / Math.max(1, tier.maxRp - tier.minRp)) * 100));
+  const ctrl = profile.controls || DEFAULT_CONTROLS;
+  const abilityKeys = [ctrl.ability1, ctrl.ability2, ctrl.ability3, ctrl.ability4].map(formatKeyCode);
 
   const leaders = [
-    { name: 'JonBTC_Pro', rp: 8420, tier: 'CAMPEÓN' },
-    { name: 'BlockDashKing', rp: 6910, tier: 'MAESTRO' },
-    { name: 'NinjaES', rp: 5450, tier: 'MAESTRO' },
-    { name: 'BananaGold', rp: 4230, tier: 'PLATINO' },
-    { name: profile.name, rp: profile.rp, tier: tier.name, me: true },
-    ...BOT_NAMES.slice(0, 4).map((n, i) => ({ name: n, rp: Math.max(10, 620 - i * 115), tier: 'WOOD I' })),
+    { name: 'Lucas482', rp: 8420 },
+    { name: 'Sofi73', rp: 6910 },
+    { name: 'Mateo91', rp: 5450 },
+    { name: 'Valen204', rp: 4230 },
+    { name: profile.name, rp: profile.rp, me: true },
+    ...BOT_NAMES.slice(0, 4).map((n, i) => ({ name: n, rp: Math.max(10, 620 - i * 115) })),
   ].sort((a, b) => b.rp - a.rp);
 
   return (
-    <div className="stumble-ranked-bg absolute inset-0 flex flex-col justify-between">
-      {/* Arena Spotlights strip */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-around opacity-60">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="h-3 w-8 rounded-b-full bg-white blur-[2px]" />
+    <div
+      className="absolute inset-0 flex flex-col justify-between overflow-hidden select-none"
+      style={{
+        background:
+          'radial-gradient(circle at 50% 45%, rgba(163,230,53,0.12) 0%, rgba(14,116,144,0.12) 32%, transparent 62%), linear-gradient(180deg, #0b4fb5 0%, #1158c4 45%, #07388a 100%)',
+      }}
+    >
+      {/* Stadium Spotlights strip across top matching image_9120db22.png */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-around pt-1 opacity-75">
+        {Array.from({ length: 14 }).map((_, i) => (
+          <div key={i} className="h-5 w-5 rounded-full bg-white shadow-[0_0_22px_10px_rgba(255,255,255,0.55)]" />
         ))}
       </div>
 
-      {/* Header matching _D76F67FC-4D5F-4A33-A35A-C12AFDC2D335__3bb95eb8.png */}
-      <div className="relative z-10 flex items-center justify-between px-4 pt-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <BackButton onClick={onBack} />
-          <h1 className="stumble-text-lg text-3xl italic tracking-wide text-white sm:text-4xl">RANKED</h1>
-          <button
-            onClick={() => {
-              sfx.click();
-              setModal('info');
-            }}
-            className="stumble-btn flex h-8 w-8 items-center justify-center rounded-md border-2 border-[#0e1e47] bg-[#3b82f6] text-white"
+      {/* Header */}
+      <header className="relative z-10 flex items-center gap-3 px-4 pt-2.5 sm:px-6">
+        <AngledBackButton onClick={onBack} />
+        <h1
+          className="text-3xl font-black italic tracking-wide text-white drop-shadow-[0_3px_0_#0b132b] sm:text-4xl"
+          style={{ WebkitTextStroke: '1.8px #0b132b', paintOrder: 'stroke fill' }}
+        >
+          Clasificatorio
+        </h1>
+        <button
+          type="button"
+          onClick={() => {
+            sfx.click();
+            setModal('info');
+          }}
+          aria-label="Información"
+          className="stumble-btn flex h-8 w-8 -skew-x-6 items-center justify-center rounded-sm border-2 border-[#0b132b] bg-[#3b82f6] text-base font-black italic text-white shadow"
+        >
+          i
+        </button>
+      </header>
+
+      {/* Main Content Layout matching image_9120db22.png */}
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-4 py-2 sm:flex-row sm:items-center sm:px-6">
+        {/* LEFT COLUMN */}
+        <div className="flex flex-1 flex-col gap-2.5 sm:max-w-[540px]">
+          <div className="inline-block w-fit rounded-sm bg-[#091533]/85 px-2.5 py-0.5 text-xs font-extrabold italic text-white">
+            Season ends in: {seasonLabel}
+          </div>
+
+          <h2
+            className="text-4xl font-black italic leading-none text-white drop-shadow-[0_4px_0_#0b132b] sm:text-5xl"
+            style={{ WebkitTextStroke: '2px #0b132b', paintOrder: 'stroke fill' }}
           >
-            <Info size={18} />
-          </button>
-        </div>
-        <div className="hidden items-center gap-2 rounded-xl border-2 border-[#0e1e47] bg-[#0f224f]/90 px-3 py-1.5 sm:flex">
-          <CrownIcon size={20} />
-          <span className="stumble-text-sm tabular-nums text-sm">
-            Season ends in: 3d 18h
-          </span>
-        </div>
-      </div>
-
-      {/* Main Content matching _D76F67FC-4D5F-4A33-A35A-C12AFDC2D335__3bb95eb8.png */}
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-4 px-4 py-2 sm:px-6">
-        <div>
-          <div className="inline-block rounded bg-[#091431]/90 px-2.5 py-0.5 text-xs font-extrabold italic tabular-nums text-white sm:hidden">
-            Season ends in: 3d 18h
-          </div>
-          <h2 className="stumble-text-lg text-2xl italic sm:text-4xl">
-            RANKED SEASON {profile.rankedSeason}
+            Temporada {profile.rankedSeason}
           </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-[#0e1e47]/80 px-2 py-0.5 text-xs font-black text-sky-200">Knockout</span>
-            <span className="rounded bg-[#0e1e47]/80 px-2 py-0.5 text-xs font-black text-white">32 Players</span>
-            <span className="rounded bg-[#15803d]/85 px-2 py-0.5 text-xs font-black text-[#fef08a]">
-              {RANKED_SEASON_DAYS} days per season
-            </span>
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <button
-              onClick={() => {
-                sfx.click();
-                setSelectedMap('random');
-              }}
-              className={`stumble-btn rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase ${
-                selectedMap === 'random'
-                  ? 'border-[#fde047] bg-[#f59e0b] text-[#0e1e47]'
-                  : 'border-[#1e3a8a] bg-[#0f224f]/90 text-sky-100'
-              }`}
-            >
-              Aleatorio
-            </button>
-            {RANKED_MAP_IDS.map((mId) => (
-              <button
-                key={mId}
-                onClick={() => {
-                  sfx.click();
-                  setSelectedMap(mId);
-                }}
-                className={`stumble-btn rounded-lg border-2 px-2.5 py-1 text-[11px] font-black ${
-                  selectedMap === mId
-                    ? 'border-[#fde047] bg-[#2563eb] text-white'
-                    : 'border-[#1e3a8a] bg-[#0f224f]/90 text-sky-100'
-                }`}
-              >
-                {getMapById(mId).name}
-              </button>
-            ))}
-          </div>
-        </div>
 
-        <div className="flex flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-center">
-          {/* Left: Equipped Gestos + Rank Card */}
-          <div className="flex max-w-2xl flex-1 flex-col gap-3">
-            {/* Equipped 4 Habilidades Bar */}
-            <div className="flex items-center justify-between gap-3 rounded-2xl border-[3px] border-[#0e1e47] bg-[#0e2d74]/90 px-3.5 py-2 shadow-[0_5px_0_#091431]">
-              <div className="flex items-center gap-2">
-                {profile.equippedAbilities.map((abId, idx) => {
-                  const ctrl = profile.controls || DEFAULT_CONTROLS;
-                  const keys = [ctrl.ability1, ctrl.ability2, ctrl.ability3, ctrl.ability4].map(formatKeyCode);
-                  return (
-                    <div
-                      key={`${abId}_${idx}`}
-                      title={`${getAbilityById(abId).name} (${keys[idx]})`}
-                      className="relative flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#fde047] bg-[#ea580c]"
-                    >
-                      <AbilityIcon id={abId} size={34} />
-                      <span className="absolute -left-1 -top-1 rounded bg-[#091431] px-1 text-[9px] font-black text-[#fde047]">
-                        {keys[idx]}
-                      </span>
-                    </div>
-                  );
-                })}
+          <div className="flex items-center gap-2 text-xs font-black">
+            <span className="rounded-sm bg-[#091533]/55 px-2 py-0.5 text-sky-100">Ranked</span>
+            <span className="rounded-sm bg-[#091533]/55 px-2 py-0.5 text-white">16 Players</span>
+          </div>
+
+          {/* 4 Ability slots + pencil edit button */}
+          <div className="flex items-center gap-2">
+            {profile.equippedAbilities.map((abId, idx) => (
+              <div
+                key={`${abId}_${idx}`}
+                title={`${getAbilityById(abId).name} (${abilityKeys[idx]})`}
+                className="relative flex h-12 w-12 items-center justify-center rounded-md border-2 border-[#7dd3fc] bg-gradient-to-b from-[#1e40af] to-[#0f224f] p-0.5 shadow-[0_3px_0_#091533] sm:h-14 sm:w-14"
+              >
+                <AbilityIcon id={abId} size={42} />
+                <span className="absolute right-0.5 top-0 text-[9px] font-black text-white drop-shadow-[0_1px_0_#000]">
+                  {profile.abilityLevels[abId] || 15}
+                </span>
               </div>
-              <button
-                onClick={onEditAbilities}
-                className="stumble-btn flex items-center gap-1.5 rounded-xl border-2 border-[#14532d] bg-[#22c55e] px-3 py-1.5 text-xs font-black uppercase text-white"
-              >
-                <Edit3 size={14} /> Habilidades
-              </button>
-            </div>
+            ))}
+            <button
+              type="button"
+              onClick={onEditAbilities}
+              aria-label="Editar habilidades"
+              className="stumble-btn flex h-12 w-12 items-center justify-center rounded-md border-2 border-[#1e40af] bg-gradient-to-b from-[#f8fafc] to-[#cbd5e1] text-[#0f2a6b] shadow-[0_3px_0_#091533] sm:h-14 sm:w-14"
+            >
+              <Pencil size={20} strokeWidth={2.8} />
+            </button>
+          </div>
 
-            {/* WOOD I / Tier RP Progress Panel */}
-            <div className="relative rounded-2xl border-[3px] border-[#0e1e47] bg-gradient-to-r from-[#0e2d74]/95 to-[#173f96]/90 p-4 shadow-[0_6px_0_#091431]">
-              <div className="flex items-center gap-3">
+          {/* Dark blue rank card with WOOD I shield + RP progress bar */}
+          <div className="mt-1 rounded-md border-2 border-[#1d4ed8]/70 bg-gradient-to-r from-[#06246f]/95 via-[#0a2f82]/92 to-[#0b3999]/80 p-3 shadow-[0_6px_16px_rgba(0,0,0,0.4)]">
+            <div className="flex items-center gap-3">
+              <div className="shrink-0">
                 <RankShieldIcon color={tier.color} secondary={tier.secondary} size={74} />
-                <div className="flex-1">
-                  <div className="inline-block -skew-x-6 rounded bg-gradient-to-r from-[#9a5b32] to-[#b45309] px-5 py-1 shadow">
-                    <span className="stumble-text inline-block skew-x-6 text-xl uppercase tracking-wide">
-                      {tier.name}
-                    </span>
+              </div>
+              <div className="flex-1">
+                <div className="inline-block -skew-x-6 rounded-sm bg-gradient-to-r from-[#a16207] via-[#92400e] to-[#78350f] px-6 py-1 shadow">
+                  <span
+                    className="inline-block skew-x-6 text-lg font-black uppercase tracking-wide text-white"
+                    style={{ WebkitTextStroke: '0.8px #0b132b', paintOrder: 'stroke fill' }}
+                  >
+                    {tier.name}
+                  </span>
+                </div>
+
+                {/* RP bar with 250 / 500 / 750 milestone icons */}
+                <div className="relative mt-4 flex items-center gap-2">
+                  <div className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-[11px] font-black text-white shadow">
+                    RP
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-xs font-black text-white">
-                      RP
-                    </span>
-                    <div className="relative h-5 flex-1 overflow-hidden rounded-full border-2 border-[#091431] bg-[#08122d]">
-                      <div
-                        className="h-full bg-gradient-to-r from-[#38bdf8] via-[#facc15] to-[#fb923c] transition-all duration-300"
-                        style={{ width: `${progress}%` }}
-                      />
-                      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black tabular-nums text-white drop-shadow">
-                        {profile.rp} / {tier.maxRp}
+                  <div className="relative h-5 flex-1 rounded-sm border-2 border-[#091533] bg-[#081533]">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#38bdf8] via-[#22d3ee] to-[#facc15] transition-all duration-300"
+                      style={{ width: `${Math.max(4, progress)}%` }}
+                    />
+                    {/* Milestone icons floating above bar */}
+                    <div className="pointer-events-none absolute inset-x-0 -top-6 flex justify-around px-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[#7dd3fc] bg-[#0284c7] text-[9px] font-black text-white shadow">
+                        XP
+                      </span>
+                      <span className="flex h-6 w-6 items-center justify-center">
+                        <Star size={20} className="fill-[#facc15] text-[#78350f] drop-shadow" />
+                      </span>
+                      <span className="flex h-6 w-6 items-center justify-center">
+                        <GemIcon size={18} />
                       </span>
                     </div>
                   </div>
-                  <div className="mt-1.5 flex justify-between px-9 text-[11px] font-extrabold tabular-nums text-sky-200">
-                    <span>{tier.minRp}</span>
-                    <span>{Math.round(tier.minRp + (tier.maxRp - tier.minRp) * 0.33)}</span>
-                    <span>{Math.round(tier.minRp + (tier.maxRp - tier.minRp) * 0.66)}</span>
-                    <span>{tier.maxRp}</span>
-                  </div>
+                </div>
+
+                <div className="mt-1 flex justify-between pl-10 pr-2 text-[10px] font-black tabular-nums text-sky-100">
+                  <span>{profile.rp}</span>
+                  <span>250</span>
+                  <span>500</span>
+                  <span>750</span>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Right: REWARDS / LEADERBOARDS + PLAY buttons */}
-          <div className="flex flex-col items-end gap-3">
+        {/* Center subtle character showcase */}
+        <div className="pointer-events-none hidden flex-1 items-end justify-center self-end pb-14 lg:flex">
+          <div className="flex items-end -space-x-3 opacity-95">
+            <SkinAvatar skinId="ms_stumble" size={76} className="-rotate-6 border-white/70 shadow-2xl" />
+            <SkinAvatar skinId={profile.equippedSkin || 'mr_stumble'} size={100} className="z-10 border-[#fde047] shadow-2xl" />
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Skewed REWARDS / LEADERBOARDS + Daily Friend Bonus + PLAY / WITH FRIENDS */}
+        <div className="mt-3 flex flex-col items-end justify-between gap-3 sm:mt-0 sm:h-[310px]">
+          <div className="flex flex-col items-end gap-2.5">
             <button
+              type="button"
               onClick={() => {
                 sfx.click();
                 setModal('rewards');
               }}
-              className="stumble-btn w-56 -skew-x-12 rounded-xl border-2 border-white bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] px-6 py-2.5 shadow-[0_4px_0_#091431]"
+              className="stumble-btn w-52 -skew-x-12 rounded-sm border-[2.5px] border-white bg-gradient-to-r from-[#1d4ed8] to-[#0284c7] px-5 py-2 shadow-[0_4px_0_#091533]"
             >
-              <span className="stumble-text inline-block skew-x-12 text-lg italic uppercase">REWARDS</span>
+              <span className="inline-block skew-x-12 text-base font-black italic uppercase tracking-wide text-white">
+                REWARDS
+              </span>
             </button>
             <button
+              type="button"
               onClick={() => {
                 sfx.click();
                 setModal('leaderboard');
               }}
-              className="stumble-btn w-56 -skew-x-12 rounded-xl border-2 border-white bg-gradient-to-r from-[#1d4ed8] to-[#2563eb] px-6 py-2.5 shadow-[0_4px_0_#091431]"
+              className="stumble-btn w-52 -skew-x-12 rounded-sm border-[2.5px] border-white bg-gradient-to-r from-[#1d4ed8] to-[#0284c7] px-5 py-2 shadow-[0_4px_0_#091533]"
             >
-              <span className="stumble-text inline-block skew-x-12 text-lg italic uppercase">LEADERBOARDS</span>
+              <span className="inline-block skew-x-12 text-base font-black italic uppercase tracking-wide text-white">
+                LEADERBOARDS
+              </span>
             </button>
+          </div>
 
-            <div className="mt-2 flex items-center gap-3">
+          <div className="flex flex-col items-end gap-2">
+            {/* Daily Friend Bonus diamonds */}
+            <div className="flex items-center gap-2 rounded-md bg-[#091533]/55 px-3 py-1">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#2563eb] text-[10px] font-black text-white">
+                RP
+              </span>
+              <div className="flex flex-col">
+                <span className="text-[10px] font-black italic text-white">Daily Friend Bonus</span>
+                <div className="flex items-center gap-1 text-sm">
+                  <span className="text-[#f472b6]">◆</span>
+                  <span className="text-[#f472b6]">◆</span>
+                  <span className="text-[#f472b6]">◆</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Skewed PLAY (blue) & WITH FRIENDS (yellow) */}
+            <div className="flex items-center gap-2.5">
               <button
-                onClick={startRanked}
-                className="stumble-btn -skew-x-12 rounded-xl border-[3px] border-[#0e1e47] bg-gradient-to-b from-white to-[#dbeafe] px-8 py-3 shadow-[0_5px_0_#091431]"
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  onPlayRanked();
+                }}
+                className="stumble-btn -skew-x-12 rounded-sm border-[2.5px] border-white bg-gradient-to-b from-[#0ea5e9] via-[#1d4ed8] to-[#1e3a8a] px-9 py-2.5 shadow-[0_5px_0_#091533]"
               >
-                <span className="stumble-text-play inline-block skew-x-12 text-2xl">PLAY</span>
+                <span
+                  className="inline-block skew-x-12 text-xl font-black italic uppercase text-white"
+                  style={{ WebkitTextStroke: '1px #0b132b', paintOrder: 'stroke fill' }}
+                >
+                  PLAY
+                </span>
               </button>
               <button
-                onClick={startRanked}
-                className="stumble-btn -skew-x-12 rounded-xl border-[3px] border-[#78350f] bg-gradient-to-b from-[#fef08a] to-[#f59e0b] px-5 py-3 shadow-[0_5px_0_#78350f]"
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  onPlayRanked();
+                }}
+                className="stumble-btn -skew-x-12 rounded-sm border-[2.5px] border-white bg-gradient-to-b from-[#fef08a] via-[#facc15] to-[#f59e0b] px-5 py-2.5 shadow-[0_5px_0_#78350f]"
               >
-                <span className="stumble-text-sm inline-block skew-x-12 text-lg italic uppercase">WITH FRIENDS</span>
+                <span
+                  className="inline-block skew-x-12 text-base font-black italic uppercase text-white"
+                  style={{ WebkitTextStroke: '1px #78350f', paintOrder: 'stroke fill' }}
+                >
+                  WITH FRIENDS
+                </span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Tabs matching image_c4d2e8c2.png */}
-      <div className="relative z-10 flex items-center justify-center gap-6 border-t-2 border-[#0e1e47] bg-[#0b2a72]/95 py-2.5 sm:gap-14">
-        <button onClick={() => onNavigate('events')} className="stumble-btn flex items-center gap-1.5 opacity-85 hover:opacity-100">
-          <CalendarDays size={22} className="text-[#38bdf8]" />
-          <span className="stumble-text text-lg italic">Eventos</span>
-        </button>
-        <div className="flex items-center gap-1.5 rounded-xl border-2 border-[#f43f5e] bg-[#1e3a8a] px-4 py-1">
-          <Trophy size={22} className="text-[#facc15]" />
-          <span className="stumble-text text-lg italic text-[#fde047]">Ranked</span>
-        </div>
-        <button onClick={() => onNavigate('tournaments')} className="stumble-btn flex items-center gap-1.5 opacity-85 hover:opacity-100">
-          <CrownIcon size={22} />
-          <span className="stumble-text text-lg italic">Torneos</span>
-        </button>
+      {/* Diagonal Yellow-Orange Bottom Ticker Banner matching image_9120db22.png */}
+      <div className="relative z-10 -mx-4 mt-1 flex h-14 shrink-0 -rotate-1 items-center justify-center border-t-4 border-[#fff7ed] bg-gradient-to-r from-[#facc15] via-[#fbbf24] to-[#f59e0b] shadow-[0_-4px_14px_rgba(0,0,0,0.35)]">
+        <span
+          className="whitespace-nowrap text-2xl font-black italic uppercase tracking-wider text-white drop-shadow-[0_4px_0_#0b132b] sm:text-4xl"
+          style={{ WebkitTextStroke: '2.5px #0b132b', paintOrder: 'stroke fill' }}
+        >
+          ¡TEMPORADA {profile.rankedSeason} CLASIFICATORIA!
+        </span>
       </div>
 
       {/* Modals */}
@@ -268,6 +300,7 @@ export const RankedScreen: React.FC<RankedScreenProps> = ({
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060f2a]/75 p-4">
           <div className="relative w-full max-w-md rounded-2xl border-[3px] border-[#38bdf8] bg-[#102d73] p-5 shadow-[0_8px_0_#091431]">
             <button
+              type="button"
               onClick={() => setModal('none')}
               className="stumble-btn absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg bg-[#ef4444] text-white"
             >

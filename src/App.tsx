@@ -312,13 +312,13 @@ export default function App() {
   };
 
   const handleUploadGlbSkin = async (file: File) => {
-    if (!file.name.toLowerCase().endsWith('.glb')) {
-      showToast('Selecciona un archivo con extensión .glb');
+    if (!/\.(glb|3d)$/i.test(file.name)) {
+      showToast('Selecciona un archivo con extensión .glb o .3d');
       return;
     }
     setLoadingGlbSkin(true);
     try {
-      const displayName = file.name.replace(/\.glb$/i, '').replace(/[_\-]+/g, ' ').trim() || 'Skin GLB';
+      const displayName = file.name.replace(/\.(glb|3d)$/i, '').replace(/[_\-]+/g, ' ').trim() || 'Skin 3D';
       const rot = defaultRotationForSkin(displayName, file.name);
       const template = await loadGlbTemplateFromBlob(file, `temp_${Date.now()}`, displayName, rot);
       // Apply immediately to the 3D hero
@@ -353,7 +353,7 @@ export default function App() {
       }
       await refreshCustomSkins();
     } catch {
-      showToast('No se pudo cargar el archivo .glb');
+      showToast('No se pudo cargar el archivo .glb/.3d');
     } finally {
       setLoadingGlbSkin(false);
     }
@@ -885,6 +885,33 @@ export default function App() {
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (screen === 'match') return;
+    if (modal === 'profile') {
+      engineRef.current?.setMode('profile');
+    } else if (screen === 'customize') {
+      engineRef.current?.setMode('customize');
+    } else {
+      engineRef.current?.setMode('lobby');
+    }
+  }, [modal, screen]);
+
+  useEffect(() => {
+    const handleUnload = () => {
+      const curRoom = onlineRoomRef.current;
+      const user = auth.currentUser;
+      if (curRoom && user) {
+        void leaveOnlineRoom(user, curRoom.code);
+      }
+    };
+    window.addEventListener('beforeunload', handleUnload);
+    window.addEventListener('pagehide', handleUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload);
+      window.removeEventListener('pagehide', handleUnload);
+    };
   }, []);
 
   const navigate = (next: ScreenId) => {

@@ -91,8 +91,8 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 function cleanSkinDisplayName(fileName: string): string {
-  const base = fileName.replace(/\.glb$/i, '').replace(/[_\-]+/g, ' ').trim();
-  return base.slice(0, 40) || 'Skin GLB';
+  const base = fileName.replace(/\.(glb|3d)$/i, '').replace(/[_\-]+/g, ' ').trim();
+  return base.slice(0, 40) || 'Skin 3D';
 }
 
 export async function saveCustomGlbSkin(

@@ -948,6 +948,75 @@ export function buildCharacterRig(
   smile.position.set(0, -0.15, 0.392);
   headGroup.add(smile);
 
+  // Starter skin headgear (Mr. Stumble green cap / Ms. Stumble pink cap + bow)
+  if (skin.accessory === 'mr_cap' || skin.accessory === 'ms_cap_bow') {
+    const capMat = mkMat(skin.hatColor, 0.28, 0.06);
+    const capAccentMat = mkMat(skin.accentColor, 0.3, 0.08);
+    // Rounded cap dome sitting cleanly over the upper head
+    const capDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.455, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.54),
+      capMat
+    );
+    capDome.scale.set(1.06, 0.96, 1.02);
+    capDome.position.set(0, 0.14, -0.01);
+    capDome.castShadow = true;
+    headGroup.add(capDome);
+
+    // Thick band rim
+    const capBand = new THREE.Mesh(new THREE.TorusGeometry(0.435, 0.042, 10, 26), capMat);
+    capBand.rotation.x = Math.PI / 2;
+    capBand.scale.set(1.04, 0.99, 1);
+    capBand.position.set(0, 0.13, -0.005);
+    headGroup.add(capBand);
+
+    // Forward visor bill
+    const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.37, 0.05, 18, 1, false, -Math.PI * 0.45, Math.PI * 0.9), capMat);
+    visor.rotation.y = Math.PI * 0.5;
+    visor.rotation.x = 0.08;
+    visor.scale.set(1.0, 1.0, 1.18);
+    visor.position.set(0, 0.115, 0.31);
+    visor.castShadow = true;
+    headGroup.add(visor);
+
+    // Top cap button
+    const topBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.04, 12), capAccentMat);
+    topBtn.position.set(0, 0.575, -0.01);
+    headGroup.add(topBtn);
+
+    if (skin.accessory === 'ms_cap_bow') {
+      // Cute side bow on cap
+      const bowGroup = new THREE.Group();
+      bowGroup.position.set(0.28, 0.42, 0.22);
+      bowGroup.rotation.set(0.15, -0.45, -0.35);
+      const bowLoopL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), capAccentMat);
+      bowLoopL.scale.set(1.3, 0.85, 0.55);
+      bowLoopL.position.x = -0.085;
+      const bowLoopR = bowLoopL.clone();
+      bowLoopR.position.x = 0.085;
+      const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), capMat);
+      bowGroup.add(bowLoopL, bowLoopR, bowKnot);
+      headGroup.add(bowGroup);
+
+      // Cute back ponytail
+      const hairMat = mkMat('#7c2d12', 0.35, 0.05);
+      const ponytail = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.22, 8, 12), hairMat);
+      ponytail.position.set(0, 0.05, -0.46);
+      ponytail.rotation.x = 0.55;
+      ponytail.castShadow = true;
+      headGroup.add(ponytail);
+
+      // Subtle eyelashes
+      const lashGeo = new THREE.BoxGeometry(0.06, 0.018, 0.018);
+      const lashL = new THREE.Mesh(lashGeo, eyeMat);
+      lashL.position.set(-0.18, 0.045, 0.382);
+      lashL.rotation.z = -0.42;
+      const lashR = new THREE.Mesh(lashGeo, eyeMat);
+      lashR.position.set(0.18, 0.045, 0.382);
+      lashR.rotation.z = 0.42;
+      headGroup.add(lashL, lashR);
+    }
+  }
+
   const baseShadowOpacity = contactShadowTex ? 0.72 : 0.32;
   const { shieldMesh, setOpacity, setShield } = attachShieldAndOpacity(
     root,

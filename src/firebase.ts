@@ -434,6 +434,12 @@ function parseRoomPlayer(d: Record<string, unknown>): RoomPlayerState | null {
     hitVz: Math.max(-80, Math.min(80, Number(d.hitVz) || 0)),
     hitStun: Math.max(0, Math.min(3, Number(d.hitStun) || 0)),
     hitSeq: Math.max(0, Math.min(999999, Math.round(Number(d.hitSeq) || 0))),
+    updatedAtMs:
+      typeof (d.updatedAt as { toMillis?: () => number } | undefined)?.toMillis === 'function'
+        ? (d.updatedAt as { toMillis: () => number }).toMillis()
+        : typeof d.updatedAtMs === 'number' && Number.isFinite(d.updatedAtMs)
+          ? d.updatedAtMs
+          : undefined,
   };
 }
 
@@ -597,10 +603,16 @@ export function subscribeToRoom(
   const unsubPlayers = onSnapshot(
     collection(db, 'rooms', cleanCode, 'players'),
     (snap) => {
+      const now = Date.now();
       const list: RoomPlayerState[] = [];
       snap.forEach((d) => {
         const parsed = parseRoomPlayer(d.data() as Record<string, unknown>);
-        if (parsed) list.push(parsed);
+        if (!parsed) return;
+        // Drop ghost players who stopped sending heartbeats for > 15s
+        if (parsed.updatedAtMs && parsed.updatedAtMs > 0 && now - parsed.updatedAtMs > 15000) {
+          return;
+        }
+        list.push(parsed);
       });
       list.sort((a, b) => a.slotIndex - b.slotIndex);
       onPlayers(list);

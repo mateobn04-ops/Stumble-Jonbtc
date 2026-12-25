@@ -212,21 +212,36 @@ export const ABILITY_SPRITE_CROPS: Record<AbilityId, SpriteCropSpec> = {
   },
 };
 
-export const SKINS: SkinDef[] = [];
+export const SKINS: SkinDef[] = [
+  {
+    id: 'mr_stumble',
+    name: 'Mr. Stumble',
+    rarity: 'comun',
+    priceGems: 0,
+    bodyColor: '#fb923c',
+    pantsColor: '#3b82f6',
+    hatColor: '#22c55e',
+    accentColor: '#4ade80',
+    shoeColor: '#78350f',
+    skinTone: '#f6c39b',
+    accessory: 'mr_cap',
+  },
+  {
+    id: 'ms_stumble',
+    name: 'Ms. Stumble',
+    rarity: 'comun',
+    priceGems: 0,
+    bodyColor: '#f472b6',
+    pantsColor: '#4c1d95',
+    hatColor: '#ec4899',
+    accentColor: '#fbcfe8',
+    shoeColor: '#f8fafc',
+    skinTone: '#f6c39b',
+    accessory: 'ms_cap_bow',
+  },
+];
 
-const BASE_CHARACTER: SkinDef = {
-  id: '',
-  name: 'Sin aspecto',
-  rarity: 'comun',
-  priceGems: 0,
-  bodyColor: '#94a3b8',
-  pantsColor: '#475569',
-  hatColor: '#94a3b8',
-  accentColor: '#cbd5e1',
-  shoeColor: '#e2e8f0',
-  skinTone: '#f6c39b',
-  accessory: 'none',
-};
+const BASE_CHARACTER: SkinDef = SKINS[0];
 
 export const SKIN_TONES: { id: string; name: string; color: string }[] = [
   { id: 'default', name: 'Original', color: '#f6c39b' },
@@ -969,24 +984,24 @@ export const RANK_TIERS: RankTier[] = [
 ];
 
 export const BOT_NAMES = [
-  'ProGamer99',
-  'NinjaES',
-  'BananaKing',
-  'JonFan',
-  'BlockDasher',
-  'LocoTaco',
-  'ReyLava',
-  'SombraX',
-  'SuperSalto',
-  'NoobKiller',
-  'GatoTurbo',
-  'PandaPro',
-  'PolloLOCO',
-  'StarRun',
-  'IcyBoy',
-  'FlashYT',
-  'CrackerES',
-  'MegaDuck',
+  'Lucas482',
+  'Sofi73',
+  'Mateo91',
+  'Valen204',
+  'Nico55',
+  'Camila18',
+  'Diego640',
+  'Martina37',
+  'Thiago829',
+  'Lucia12',
+  'Benja405',
+  'Paula66',
+  'Gael719',
+  'Emma28',
+  'Santi390',
+  'Abril84',
+  'Leo513',
+  'Mia49',
 ];
 
 export function getSkinById(id: string): SkinDef {

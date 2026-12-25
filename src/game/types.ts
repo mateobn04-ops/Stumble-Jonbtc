@@ -91,7 +91,7 @@ export interface SkinDef {
   accentColor: string;
   shoeColor: string;
   skinTone: string;
-  accessory: 'none';
+  accessory: 'none' | 'mr_cap' | 'ms_cap_bow';
 }
 
 export interface EmoteDef {
@@ -240,6 +240,7 @@ export interface RoomPlayerState {
   hitVz?: number;
   hitStun?: number;
   hitSeq?: number;
+  updatedAtMs?: number;
 }
 
 export interface LocalNetState {

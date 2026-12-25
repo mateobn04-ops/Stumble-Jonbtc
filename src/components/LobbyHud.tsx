@@ -168,10 +168,16 @@ export const LobbyHud: React.FC<LobbyHudProps> = ({
 
       {/* BODY OVERLAY: clean unobstructed center for hero + yellow Beta notice */}
       <div className="relative flex flex-1 items-start justify-between px-2 pt-1.5 pb-2 sm:px-3.5 sm:pt-2.5 sm:pb-3">
-        {/* Yellow Beta Notice Text (no background box) */}
-        <div className="pointer-events-none absolute left-1/2 top-1.5 z-10 -translate-x-1/2 text-center">
+        {/* Yellow Beta Notice Text + Green BY MG watermark (no background boxes) */}
+        <div className="pointer-events-none absolute left-1/2 top-1.5 z-10 flex -translate-x-1/2 flex-col items-center text-center">
           <span className="stumble-text whitespace-nowrap text-xs font-black uppercase tracking-wider text-[#fde047] drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)] sm:text-sm">
             Esta versión NO ES FINAL
+          </span>
+          <span
+            className="mt-0.5 whitespace-nowrap text-xs font-black uppercase tracking-widest text-[#22c55e] drop-shadow-[0_2px_2px_rgba(0,0,0,0.95)] sm:text-sm"
+            style={{ WebkitTextStroke: '0.8px #052e16', paintOrder: 'stroke fill' }}
+          >
+            BY MG
           </span>
         </div>
 
@@ -267,7 +273,7 @@ export const LobbyHud: React.FC<LobbyHudProps> = ({
                 <input
                   ref={glbInputRef}
                   type="file"
-                  accept=".glb"
+                  accept=".glb,.3d"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -285,7 +291,7 @@ export const LobbyHud: React.FC<LobbyHudProps> = ({
                 >
                   <Upload size={11} className="shrink-0 text-sky-300" />
                   <span className="whitespace-nowrap">
-                    {loadingGlbSkin ? 'Cargando...' : 'Skin (.glb)'}
+                    {loadingGlbSkin ? 'Cargando...' : 'Skin (.glb/.3d)'}
                   </span>
                 </button>
               </>
